@@ -1,0 +1,94 @@
+index.html
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>फिजियो टाइमर</title>
+<style>
+  body{font-family:sans-serif;background:#0f172a;color:#fff;text-align:center;padding:20px}
+  .box{max-width:420px;margin:auto}
+  label{display:block;margin:12px 0 4px}
+  input{width:100px;font-size:22px;text-align:center;padding:6px;border-radius:8px;border:0}
+  button{font-size:22px;padding:14px 30px;margin:16px 6px;border:0;border-radius:12px;color:#fff}
+  #start{background:#16a34a} #stop{background:#dc2626}
+  #count{font-size:120px;font-weight:bold;margin:10px 0}
+  #info{font-size:24px;min-height:34px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>फिजियो टाइमर</h1>
+  <label>होल्ड (सेकंड)</label><input type="number" id="hold" value="10" min="1">
+  <label>कितने सेट</label><input type="number" id="sets" value="10" min="1">
+  <label>गैप (सेकंड)</label><input type="number" id="gap" value="3" min="0">
+  <div>
+    <button id="start">शुरू करो</button>
+    <button id="stop">रोको</button>
+  </div>
+  <div id="count">0</div>
+  <div id="info">तैयार</div>
+</div>
+<script>
+let running = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function say(text){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'hi-IN';
+  u.rate = 1.1;
+  speechSynthesis.speak(u);
+}
+
+function beep(){
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  [0, 0.35].forEach(t => {
+    const o = ctx.createOscillator();
+    o.frequency.value = 900;
+    o.connect(ctx.destination);
+    o.start(ctx.currentTime + t);
+    o.stop(ctx.currentTime + t + 0.25);
+  });
+}
+
+async function run(){
+  if(running) return;
+  running = true;
+  const hold = +document.getElementById('hold').value;
+  const sets = +document.getElementById('sets').value;
+  const gap  = +document.getElementById('gap').value;
+  const count = document.getElementById('count');
+  const info = document.getElementById('info');
+
+  say('शुरू'); info.textContent = 'तैयार हो जाओ...';
+  await sleep(2000);
+
+  for(let s = 1; s <= sets && running; s++){
+    info.textContent = 'सेट ' + s + ' / ' + sets;
+    for(let i = 1; i <= hold && running; i++){
+      count.textContent = i;
+      say(String(i));
+      await sleep(1000);
+    }
+    if(!running) break;
+    info.textContent = s + ' पूरा';
+    say(s + ' पूरा');
+    if(s < sets) await sleep(gap * 1000 + 1000);
+  }
+  if(running){
+    info.textContent = 'सब सेट पूरे!';
+    beep(); await sleep(900); beep();
+  }
+  running = false;
+}
+
+document.getElementById('start').onclick = run;
+document.getElementById('stop').onclick = () => {
+  running = false;
+  speechSynthesis.cancel();
+  document.getElementById('info').textContent = 'रुक गया';
+};
+</script>
+</body>
+</html>
